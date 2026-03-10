@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>3D Heart Optimized</title>
+    <style>
+        body { margin: 0; background-color: #000; overflow: hidden; display: flex; justify-content: center; align-items: center; height: 100vh; }
+        canvas { display: block; }
+    </style>
+</head>
+<body>
+    <canvas id="canvas"></canvas>
+
+<script>
+    const canvas = document.getElementById('canvas');
+    const ctx = canvas.getContext('2d');
+
+    function resize() {
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+    }
+    window.addEventListener('resize', resize);
+    resize();
+
+    const points = [];
+    const textData = "I love you";
+    
+    // Генерируем каркас с оптимальным количеством точек
+    for (let t = 0; t < Math.PI * 2; t += 0.05) { // Увеличили шаг (меньше точек = больше скорость)
+        for (let d = -6; d <= 6; d += 2) {
+            let x = 16 * Math.pow(Math.sin(t), 3);
+            let y = -(13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t));
+            let z = d * 1.8;
+            points.push({ x, y, z });
+        }
+    }
+
+    let angle = 0;
+
+    function draw() {
+        // Очищаем экран полностью (без шлейфа, чтобы не лагало)
+        ctx.fillStyle = 'black';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        
+        angle += 0.015;
+        const centerX = canvas.width / 2;
+        const centerY = canvas.height / 2;
+
+        const rendered = points.map(p => {
+            // Вращение
+            let rx = p.x * Math.cos(angle) - p.z * Math.sin(angle);
+            let rz = p.x * Math.sin(angle) + p.z * Math.cos(angle);
+            
+            let scale = 500 / (500 - rz);
+            return {
+                x: centerX + rx * scale * 15,
+                y: centerY + p.y * scale * 15,
+                z: rz,
+                scale: scale
+            };
+        });
+
+        // Сортировка по глубине
+        rendered.sort((a, b) => a.z - b.z);
+
+        rendered.forEach(p => {
+            // Вместо теней используем яркость цвета для эффекта глубины
+            let brightness = Math.floor((p.z + 40) * 2); 
+            ctx.fillStyle = `rgb(${brightness + 100}, 0, ${brightness})`;
+            
+            const fontSize = Math.floor(14 * p.scale);
+            if (fontSize > 4) {
+                ctx.font = `bold ${fontSize}px Arial`;
+                ctx.fillText(textData, p.x, p.y);
+            }
+        });
+
+        requestAnimationFrame(draw);
+    }
+    draw();
+</script>
+</body>
+</html>
